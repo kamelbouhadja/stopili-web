@@ -43,7 +43,9 @@ async function tick(){
     var r = await fetch(URL_+'/rest/v1/rpc/shared_ride',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token})});
     var d = await r.json();
     if(!d){document.getElementById('st').textContent='رابط غير صالح';return;}
-    document.getElementById('st').textContent = labels[d.status]||d.status;
+    var lab = labels[d.status]||d.status;
+    if (d.kind === 'parcel') lab = {searching:'📦 نبحث عن سائق للطرد…',accepted:'🚗 السائق في الطريق لاستلام الطرد',arrived:'📍 السائق عند المرسل',in_progress:'📦 الطرد مع السائق، في الطريق إليك',completed:'✅ وصل الطرد'}[d.status]||lab;
+    document.getElementById('st').textContent = lab;
     if(d.status==='expired'||d.status==='completed'||d.status==='cancelled'){return;}
     document.getElementById('route').textContent = (d.rider?d.rider+' · ':'')+(d.from_name||'')+' ← '+(d.to_name||'');
     if(!A){A=L.marker([d.from_lat,d.from_lng],{icon:dot('#3466E0')}).addTo(map);B=L.marker([d.to_lat,d.to_lng],{icon:dot('#D9530F')}).addTo(map);}

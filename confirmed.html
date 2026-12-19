@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stopili · تم تأكيد حسابك</title><link rel="stylesheet" href="style.css"><link rel="icon" href="logo.png"></head>
+<body><div class="wrap">
+<div class="logo"><img src="logo.png" alt="Stopili"></div>
+<div class="card" style="text-align:center">
+  <div style="font-size:56px">✅</div>
+  <h1 id="t">تم تأكيد حسابك</h1>
+  <p id="s">ارجع إلى تطبيق Stopili وسجّل الدخول.</p>
+  <p class="lang" id="fr">Votre compte est confirmé. Revenez à l’application Stopili pour vous connecter.</p>
+  <a class="btn" href="stopili://open" id="b">افتح Stopili</a>
+</div>
+<p class="muted">by Apyca</p>
+</div>
+<script>
+// خطأ (رابط منتهي) يأتي في عنوان الصفحة بعد #
+var h = location.hash + location.search;
+if (/error/.test(h)) {
+  document.getElementById('t').textContent = 'انتهت صلاحية الرابط';
+  document.getElementById('s').textContent = 'افتح التطبيق واطلب رمزاً جديداً، أو سجّل الدخول إن كان حسابك مؤكداً.';
+  document.getElementById('fr').textContent = 'Le lien a expiré. Ouvrez l’application pour demander un nouveau code.';
+}
+var l = (navigator.language || 'ar').slice(0,2);
+if (l !== 'ar') { document.documentElement.dir = 'ltr'; document.getElementById('b').textContent = 'Open Stopili'; }
+</script>
+</body></html>

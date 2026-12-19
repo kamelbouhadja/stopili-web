@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stopili · متابعة الرحلة</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%}#map{position:fixed;inset:0}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:16px 18px 22px;box-shadow:0 -8px 24px #0002;z-index:500}
+.st{font-size:20px;font-weight:800}.sub{color:#6B7280;font-size:13px;margin-top:2px}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px}
+.plate{direction:ltr;background:#F6F7FB;border-radius:10px;padding:5px 10px;font-weight:800}
+.car{width:40px;height:40px}
+.brand{position:fixed;top:12px;right:12px;z-index:500;background:#fff;border-radius:14px;padding:6px 10px;font-weight:800;box-shadow:0 6px 16px #0002;color:#D9530F}
+</style></head>
+<body>
+<div id="map"></div>
+<div class="brand">Stopili</div>
+<div class="sheet">
+  <div class="st" id="st">جارٍ التحميل…</div>
+  <div class="sub" id="route"></div>
+  <div class="row" id="drv" style="display:none">
+    <div style="flex:1"><b id="dn"></b><div class="sub" id="dc"></div></div>
+    <div class="plate" id="dp"></div>
+  </div>
+  <div class="sub" id="upd" style="margin-top:8px"></div>
+</div>
+<script>
+var URL_='https://cwcsmkuwlyqcuxlrnyhv.supabase.co', KEY='sb_publishable_6Yg00fzT17hzlDHmCyK-wQ_xIcSd0wD';
+var MT='uwrH6L91g4SdLIlFr1aF';
+var token = new URLSearchParams(location.search).get('k');
+var map = L.map('map', {zoomControl:false}).setView([36.75,3.06], 12);
+L.tileLayer('https://api.maptiler.com/maps/streets-v2/256/{z}/{x}/{y}@2x.png?key='+MT,
+  {attribution:'© MapTiler © OpenStreetMap', maxZoom:19}).addTo(map);
+var carIcon = L.divIcon({className:'', html:'<svg class="car" viewBox="0 0 40 40"><rect x="12" y="3" width="16" height="34" rx="6" fill="#111827" stroke="#fff" stroke-width="2"/><rect x="14" y="9" width="12" height="7" rx="2" fill="#7DD3FC"/><rect x="14" y="27" width="12" height="5" rx="2" fill="#7DD3FC" opacity=".7"/></svg>', iconSize:[40,40], iconAnchor:[20,20]});
+var car=null, A=null, B=null, fitted=false;
+var labels={searching:'نبحث عن سائق…',accepted:'🚗 السائق في الطريق',arrived:'📍 السائق وصل',in_progress:'🚗 الرحلة جارية',completed:'✅ وصلت الرحلة بسلام',cancelled:'أُلغيت الرحلة',expired:'انتهت صلاحية رابط المتابعة'};
+function dot(c){return L.divIcon({className:'',html:'<div style="width:16px;height:16px;border-radius:'+(c=='#D9530F'?'4px':'50%')+';background:'+c+';border:3px solid #fff;box-shadow:0 1px 4px #0005"></div>',iconSize:[16,16],iconAnchor:[8,8]});}
+async function tick(){
+  if(!token){document.getElementById('st').textContent='رابط غير صالح';return;}
+  try{
+    var r = await fetch(URL_+'/rest/v1/rpc/shared_ride',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token})});
+    var d = await r.json();
+    if(!d){document.getElementById('st').textContent='رابط غير صالح';return;}
+    document.getElementById('st').textContent = labels[d.status]||d.status;
+    if(d.status==='expired'||d.status==='completed'||d.status==='cancelled'){return;}
+    document.getElementById('route').textContent = (d.rider?d.rider+' · ':'')+(d.from_name||'')+' ← '+(d.to_name||'');
+    if(!A){A=L.marker([d.from_lat,d.from_lng],{icon:dot('#3466E0')}).addTo(map);B=L.marker([d.to_lat,d.to_lng],{icon:dot('#D9530F')}).addTo(map);}
+    if(d.driver){
+      document.getElementById('drv').style.display='flex';
+      document.getElementById('dn').textContent=d.driver.name||'';
+      document.getElementById('dc').textContent=(d.driver.car||'')+' · '+(d.driver.car_color||'');
+      document.getElementById('dp').textContent=d.driver.plate||'';
+      if(d.driver.lat){
+        var p=[d.driver.lat,d.driver.lng];
+        if(!car){car=L.marker(p,{icon:carIcon}).addTo(map);}else{car.setLatLng(p);}
+        if(d.driver.updated_at){var s=Math.round((Date.now()-Date.parse(d.driver.updated_at))/1000);document.getElementById('upd').textContent='آخر تحديث قبل '+Math.max(0,s)+' ث';}
+      }
+    }
+    if(!fitted){var g=L.featureGroup([A,B].concat(car?[car]:[]));map.fitBounds(g.getBounds(),{padding:[50,50],paddingBottomRight:[0,170]});fitted=true;}
+    else if(car && d.status!=='searching'){map.panTo(car.getLatLng(),{animate:true});}
+  }catch(e){document.getElementById('upd').textContent='تعذّر الاتصال، نعيد المحاولة…';}
+  setTimeout(tick,5000);
+}
+tick();
+</script>
+</body></html>

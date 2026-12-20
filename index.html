@@ -1,13 +1,308 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stopili</title><link rel="stylesheet" href="style.css"><link rel="icon" href="logo.png"></head>
-<body><div class="wrap" style="text-align:center">
-<div class="logo"><img src="logo.png" alt="Stopili"></div>
-<h1>Stopili</h1>
-<p>رحلات، ستوب، حافلات وكراء — في تطبيق واحد.</p>
-<div class="card">
-<a class="btn" href="privacy.html">سياسة الخصوصية</a>
-<a class="btn" href="delete.html" style="background:#111827">حذف الحساب</a>
-</div>
-<p class="muted">by Apyca</p>
-</div></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stopili - تطبيق النقل والحجز</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --play-green: #01875f;
+      --play-green-hover: #056449;
+      --text-main: #202124;
+      --text-muted: #5f6368;
+      --bg-page: #ffffff;
+      --border-color: #dadce0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg-page); color: var(--text-main); line-height: 1.5; }
+    .container { max-width: 960px; margin: 0 auto; padding: 1.5rem 1.2rem; }
+
+    /* رأس الصفحة بأسلوب Google Play */
+    .app-header { display: flex; gap: 1.5rem; align-items: flex-start; margin-top: 1rem; }
+    .app-icon {
+      width: 96px; height: 96px; border-radius: 22px; background: #111827; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800;
+      flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .app-title h1 { margin: 0; font-size: 2rem; font-weight: 600; color: var(--text-main); }
+    .app-developer { color: var(--play-green); font-weight: 600; font-size: 0.95rem; margin: 0.25rem 0; }
+    .app-subtitle { color: var(--text-muted); font-size: 0.85rem; margin: 0; }
+
+    /* شريط الإحصائيات */
+    .stats-row {
+      display: flex; gap: 2rem; margin: 1.8rem 0; padding: 0.5rem 0;
+      overflow-x: auto; align-items: center;
+    }
+    .stat-item { text-align: center; min-width: 85px; position: relative; }
+    .stat-item:not(:last-child)::after {
+      content: ""; position: absolute; left: -1rem; top: 20%; height: 60%; width: 1px; background: var(--border-color);
+    }
+    .stat-val { font-weight: 600; font-size: 0.95rem; color: var(--text-main); }
+    .stat-lbl { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    /* الأزرار الرئيسية */
+    .action-buttons { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .btn-primary {
+      background: var(--play-green); color: #fff; border: none; padding: 0.7rem 2.2rem;
+      border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary:hover { background: var(--play-green-hover); }
+    .btn-outline {
+      background: #fff; color: var(--play-green); border: 1px solid var(--border-color);
+      padding: 0.7rem 1.8rem; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn-outline:hover { background: #f8f9fa; }
+
+    /* معرض الصور (Screenshots) */
+    .section-title { font-size: 1.25rem; font-weight: 600; margin: 2rem 0 1rem; }
+    .screenshots {
+      display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem;
+      scrollbar-width: thin;
+    }
+    .screenshot-card {
+      min-width: 220px; height: 390px; border-radius: 14px; background: #f1f3f4;
+      border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); font-size: 0.9rem; font-weight: 500; flex-shrink: 0; text-align: center; padding: 1rem;
+    }
+
+    /* قسم عن التطبيق */
+    .about-text { color: var(--text-muted); font-size: 0.95rem; max-width: 720px; }
+    .tags { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+    .tag {
+      border: 1px solid var(--border-color); border-radius: 18px; padding: 0.35rem 0.9rem;
+      font-size: 0.85rem; color: var(--text-muted);
+    }
+
+    /* قسم الحجز والتسجيل */
+    .booking-box {
+      margin-top: 2.5rem; padding: 1.8rem; border: 1px solid var(--border-color);
+      border-radius: 14px; background: #f8f9fa; max-width: 560px;
+    }
+    label { display: block; margin-top: 0.9rem; font-weight: 600; font-size: 0.9rem; }
+    input, select {
+      width: 100%; padding: 0.7rem; margin-top: 0.3rem; border-radius: 8px;
+      border: 1px solid var(--border-color); font-size: 0.95rem; background: #fff;
+    }
+    .btn-full { width: 100%; margin-top: 1.2rem; }
+    .btn-secondary { background: #5f6368; color: #fff; border: none; padding: 0.7rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 0.6rem; }
+    .btn-danger { background: #d93025; color: #fff; border: none; padding: 0.7rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 0.6rem; }
+    .msg { margin-top: 1rem; padding: 0.75rem; border-radius: 8px; display: none; text-align: center; font-size: 0.9rem; }
+    .msg.success { background: #e6f4ea; color: #137333; display: block; }
+    .msg.error { background: #fce8e6; color: #c5221f; display: block; }
+    .hidden { display: none; }
+
+    /* التذييل */
+    footer {
+      border-top: 1px solid var(--border-color); margin-top: 3.5rem; padding: 1.5rem 0;
+      text-align: center; font-size: 0.85rem; color: var(--text-muted);
+    }
+    footer a { color: var(--play-green); text-decoration: none; margin: 0 0.5rem; }
+
+    @media (max-width: 600px) {
+      .app-header { gap: 1rem; }
+      .app-icon { width: 72px; height: 72px; font-size: 1.5rem; border-radius: 16px; }
+      .app-title h1 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- رأس التطبيق -->
+    <div class="app-header">
+      <div class="app-icon">ST</div>
+      <div class="app-title">
+        <h1>Stopili - النقل والحجز</h1>
+        <p class="app-developer">Stopili</p>
+        <p class="app-subtitle">تطبيق نقل وكراء سيارات • متاح عبر الويب والهاتف</p>
+      </div>
+    </div>
+
+    <!-- الإحصائيات -->
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-val">4.9 ★</div>
+        <div class="stat-lbl">تقييم مبدئي</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">18 MB</div>
+        <div class="stat-lbl">خفيف وسريع</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">3+</div>
+        <div class="stat-lbl">مناسب للجميع</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">24/7</div>
+        <div class="stat-lbl">حجز مباشر</div>
+      </div>
+    </div>
+
+    <!-- أزرار الإجراءات -->
+    <div class="action-buttons">
+      <a href="#bookingSectionAnchor" class="btn-primary">احجز الآن من الويب</a>
+      <a href="#download" class="btn-outline">تطبيق الهاتف (قريباً)</a>
+    </div>
+
+    <!-- معرض الصور -->
+    <div class="screenshots">
+      <div class="screenshot-card">لقطة شاشة 1:<br>تحديد نقطة الانطلاق والوجهة</div>
+      <div class="screenshot-card">لقطة شاشة 2:<br>اختيار نوع الخدمة (توصيل / كراء)</div>
+      <div class="screenshot-card">لقطة شاشة 3:<br>تأكيد الحجز وتتبع الطلب</div>
+      <div class="screenshot-card">لقطة شاشة 4:<br>أسعار واضحة وتجربة سريعة</div>
+    </div>
+
+    <!-- لمحة عن التطبيق -->
+    <h2 class="section-title">لمحة عن هذا التطبيق</h2>
+    <p class="about-text">
+      يُتيح لك تطبيق <strong>Stopili</strong> حجز رحلاتك اليومية أو كراء السيارات بسهولة وسرعة، سواء من هاتفك أو مباشرة عبر المتصفح دون الحاجة لتثبيت التطبيق.
+      اختر نقطة الانطلاق والوجهة وحدد الوقت المناسب لك، وسيتكفل فريقنا بتأكيد طلبك وربطك بأقرب سائق.
+    </p>
+    <div class="tags">
+      <span class="tag">النقل والتوصيل</span>
+      <span class="tag">كراء السيارات</span>
+      <span class="tag">حجز فوري</span>
+    </div>
+
+    <!-- قسم الحجز (يتطلب تسجيل الدخول) -->
+    <div id="bookingSectionAnchor" class="booking-box">
+      <!-- تسجيل الدخول / إنشاء حساب -->
+      <div id="authSection">
+        <h2 style="margin-top:0;">سجّل دخولك للحجز</h2>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-top:0;">يجب تسجيل الدخول بحسابك لكي تتمكن من إرسال طلب الحجز.</p>
+        <label for="email">البريد الإلكتروني</label>
+        <input type="email" id="email" placeholder="example@email.com">
+        <label for="password">كلمة المرور</label>
+        <input type="password" id="password" placeholder="********">
+        <button id="loginBtn" class="btn-primary btn-full">تسجيل الدخول</button>
+        <button id="signupBtn" class="btn-secondary">إنشاء حساب جديد</button>
+        <div id="authMsg" class="msg"></div>
+      </div>
+
+      <!-- نموذج الحجز بعد الدخول -->
+      <div id="bookingSection" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 style="margin:0;">طلب حجز جديد</h2>
+          <span id="userEmail" style="font-size:0.85rem; color:var(--text-muted);"></span>
+        </div>
+        <form id="bookingForm">
+          <label for="name">الاسم الكامل</label>
+          <input type="text" id="name" required placeholder="أدخل اسمك">
+
+          <label for="phone">رقم الهاتف</label>
+          <input type="tel" id="phone" required placeholder="05 / 06 / 07 ...">
+
+          <label for="pickup">نقطة الانطلاق</label>
+          <input type="text" id="pickup" required placeholder="مثال: وسط المدينة">
+
+          <label for="destination">الوجهة</label>
+          <input type="text" id="destination" required placeholder="مثال: المطار">
+
+          <label for="service">نوع الخدمة</label>
+          <select id="service">
+            <option value="ride">توصيل عادي</option>
+            <option value="rental">كراء سيارة</option>
+          </select>
+
+          <label for="date">تاريخ ووقت الرحلة</label>
+          <input type="datetime-local" id="date" required>
+
+          <button type="submit" id="submitBtn" class="btn-primary btn-full">تأكيد الحجز</button>
+          <button type="button" id="logoutBtn" class="btn-danger">تسجيل الخروج</button>
+          <div id="statusMsg" class="msg"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- التذييل -->
+    <footer>
+      <p>© 2026 Stopili | الدعم الفني: <a href="mailto:support@stopili.com">support@stopili.com</a></p>
+      <p>
+        <a href="/privacy.html">سياسة الخصوصية</a> |
+        <a href="/delete-account.html">حذف الحساب والبيانات</a>
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const authSection = document.getElementById('authSection');
+    const bookingSection = document.getElementById('bookingSection');
+    const authMsg = document.getElementById('authMsg');
+    const statusMsg = document.getElementById('statusMsg');
+
+    function showMsg(el, text, type) {
+      el.textContent = text;
+      el.className = `msg ${type}`;
+    }
+
+    async function checkSession() {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (user) {
+        authSection.classList.add('hidden');
+        bookingSection.classList.remove('hidden');
+        document.getElementById('userEmail').textContent = user.email;
+      } else {
+        authSection.classList.remove('hidden');
+        bookingSection.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) return showMsg(authMsg, 'بيانات الدخول غير صحيحة أو الحساب غير مفعّل.', 'error');
+      checkSession();
+    });
+
+    document.getElementById('signupBtn').addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) return showMsg(authMsg, 'تعذر إنشاء الحساب: ' + error.message, 'error');
+      showMsg(authMsg, 'تم إنشاء الحساب! تحقق من بريدك الإلكتروني لتفعيله ثم سجّل دخولك.', 'success');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      checkSession();
+    });
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) return checkSession();
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري إرسال الطلب...';
+
+      const bookingData = {
+        user_id: user.id,
+        full_name: document.getElementById('name').value,
+        phone: document.getElementById('phone').value,
+        pickup_location: document.getElementById('pickup').value,
+        destination: document.getElementById('destination').value,
+        service_type: document.getElementById('service').value,
+        scheduled_at: document.getElementById('date').value
+      };
+
+      const { error } = await supabaseClient.from('bookings').insert([bookingData]);
+      if (error) {
+        showMsg(statusMsg, 'حدث خطأ أثناء إرسال الحجز، حاول مرة أخرى.', 'error');
+      } else {
+        showMsg(statusMsg, 'تم استلام طلب الحجز بنجاح! سنتواصل معك قريباً.', 'success');
+        document.getElementById('bookingForm').reset();
+      }
+      btn.disabled = false;
+      btn.textContent = 'تأكيد الحجز';
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>

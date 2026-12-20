@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stopili — النقل وكراء السيارات</title>
+  <link rel="stylesheet" href="/style.css" />
   <style>
     :root {
       --bg: #f6f8f7;
@@ -63,18 +64,18 @@
       font-size: 32px;
       font-weight: 800;
       flex-shrink: 0;
+      overflow: hidden;
     }
 
-    h1 {
-      margin: 0 0 4px;
-      font-size: 26px;
+    .app-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    .subtitle {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-    }
+    h1 { margin: 0 0 4px; font-size: 26px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+    h2 { margin: 0 0 10px; font-size: 20px; }
 
     .chips {
       display: flex;
@@ -92,11 +93,6 @@
       font-weight: 600;
     }
 
-    h2 {
-      margin: 0 0 10px;
-      font-size: 20px;
-    }
-
     label {
       display: block;
       font-weight: 700;
@@ -111,7 +107,9 @@
       border-radius: 10px;
       font-size: 15px;
       background: #fff;
-      color: var(--text);
+      color: #1f2937;
+      -webkit-text-fill-color: #1f2937;
+      opacity: 1;
     }
 
     .pass-row {
@@ -122,6 +120,8 @@
 
     .pass-row input {
       flex: 1;
+      text-align: left;
+      direction: ltr;
     }
 
     .toggle-pass {
@@ -129,7 +129,7 @@
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       background: #f8fafc;
-      color: var(--text);
+      color: #1f2937;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -146,20 +146,9 @@
       cursor: pointer;
     }
 
-    .btn-primary {
-      background: var(--green);
-      color: #fff;
-    }
-
-    .btn-primary:hover {
-      background: var(--green-dark);
-    }
-
-    .btn-secondary {
-      background: #6b7280;
-      color: #fff;
-    }
-
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-primary:hover { background: var(--green-dark); }
+    .btn-secondary { background: #6b7280; color: #fff; }
     .btn-outline {
       background: transparent;
       color: var(--text);
@@ -175,21 +164,9 @@
       display: none;
     }
 
-    .msg.error {
-      display: block;
-      background: var(--danger-bg);
-      color: var(--danger-text);
-    }
-
-    .msg.ok {
-      display: block;
-      background: var(--ok-bg);
-      color: var(--ok-text);
-    }
-
-    .hidden {
-      display: none;
-    }
+    .msg.error { display: block; background: var(--danger-bg); color: var(--danger-text); }
+    .msg.ok { display: block; background: var(--ok-bg); color: var(--ok-text); }
+    .hidden { display: none !important; }
 
     .top-bar {
       display: flex;
@@ -200,11 +177,7 @@
       margin-bottom: 12px;
     }
 
-    .user-badge {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--green-dark);
-    }
+    .user-badge { font-size: 14px; font-weight: 700; color: var(--green-dark); }
 
     footer {
       text-align: center;
@@ -213,99 +186,5 @@
       margin-top: 24px;
     }
 
-    footer a {
-      color: var(--green);
-      text-decoration: none;
-      font-weight: 600;
-    }
+    footer a { color: var(--green); text-decoration: none; font-weight: 600; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body>
-  <div class="container">
-    <section class="card">
-      <div class="app-header">
-        <div class="app-icon">S</div>
-        <div>
-          <h1>Stopili</h1>
-          <p class="subtitle">النقل اليومي وكراء السيارات (مع سائق أو بدون سائق)</p>
-        </div>
-      </div>
-
-      <h2>لمحة عن هذا التطبيق</h2>
-      <p class="subtitle" style="font-size:15px; line-height:1.7;">
-        يتيح لك تطبيق Stopili حجز رحلاتك اليومية أو كراء السيارات بسهولة وسرعة، سواء من هاتفك أو مباشرة عبر المتصفح دون الحاجة لتثبيت التطبيق. اختر نقطة الانطلاق والوجهة وحدد الوقت المناسب لك، وسيتكفل فريقنا بتأكيد طلبك وربطك بأقرب سائق.
-      </p>
-
-      <div class="chips">
-        <span class="chip">النقل والتوصيل</span>
-        <span class="chip">كراء السيارات</span>
-        <span class="chip">حجز فوري</span>
-      </div>
-    </section>
-
-    <section class="card" id="booking">
-      <div id="authSection">
-        <h2>سجّل دخولك للحجز</h2>
-        <p class="subtitle">يجب تسجيل الدخول بحسابك لكي تتمكن من إرسال طلب الحجز.</p>
-
-        <label for="email">البريد الإلكتروني</label>
-        <input id="email" type="email" autocomplete="email" placeholder="name@example.com" />
-
-        <label for="password">كلمة المرور</label>
-        <div class="pass-row">
-          <input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" />
-          <button type="button" class="toggle-pass" id="togglePassBtn">إظهار</button>
-        </div>
-
-        <button type="button" class="btn btn-primary" id="loginBtn">تسجيل الدخول</button>
-        <button type="button" class="btn btn-secondary" id="signupBtn">إنشاء حساب جديد</button>
-
-        <div id="authMsg" class="msg"></div>
-      </div>
-
-      <div id="bookingSection" class="hidden">
-        <div class="top-bar">
-          <div>
-            <h2 style="margin:0;">إرسال طلب حجز</h2>
-            <div class="user-badge" id="userEmail"></div>
-          </div>
-          <button type="button" class="btn-outline" style="width:auto; padding:8px 14px; border-radius:8px;" id="logoutBtn">
-            تسجيل الخروج
-          </button>
-        </div>
-
-        <label for="serviceType">نوع الخدمة</label>
-        <select id="serviceType">
-          <option value="ride">نقل / رحلة</option>
-          <option value="rental_with_driver">كراء سيارة بسائق</option>
-          <option value="rental_self_drive">كراء سيارة بدون سائق</option>
-        </select>
-
-        <label for="pickup">نقطة الانطلاق</label>
-        <input id="pickup" type="text" placeholder="مثال: وسط المدينة" />
-
-        <label for="dropoff">الوجهة</label>
-        <input id="dropoff" type="text" placeholder="مثال: المطار أو الولاية المجاورة" />
-
-        <label for="pickupTime">وقت الانطلاق</label>
-        <input id="pickupTime" type="datetime-local" />
-
-        <button type="button" class="btn btn-primary" id="bookBtn">تأكيد الحجز</button>
-        <div id="statusMsg" class="msg"></div>
-      </div>
-    </section>
-
-    <footer>
-      <p>© 2026 Stopili | الدعم الفني: <a href="mailto:support@stopili.com">support@stopili.com</a></p>
-      <p>
-        <a href="/privacy.html">سياسة الخصوصية</a> |
-        <a href="/delete-account.html">حذف الحساب والبيانات</a>
-      </p>
-    </footer>
-  </div>
-
-  <script>
-    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY
